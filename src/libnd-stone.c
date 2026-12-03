@@ -36,6 +36,19 @@
 #define CORE_ET_SIDE_MASK 0x03u
 #endif
 
+#ifdef _WIN32
+static inline char *
+nd_win_stpcpy(char *dst, const char *src)
+{
+	size_t n = strlen(src);
+	memcpy(dst, src, n + 1);
+	return dst + n;
+}
+#ifndef stpcpy
+#define stpcpy nd_win_stpcpy
+#endif
+#endif
+
 unsigned stone_skel_id = NOTHING, rock_skel_id = NOTHING, boulder_skel_id = NOTHING, type_mineral;
 
 static inline unsigned
@@ -55,30 +68,20 @@ stone_noise_decorate(struct bio bio, uint32_t he, uint32_t w, uint32_t tm, uint3
 {
 	(void)cl;
 	stone_tile_t *sd = (stone_tile_t *)&bio.raw[4];
-	memset(sd, 0, sizeof(*sd));
-
-	if (he <= w || bio.bio_idx == BIOME_WATER)
-		return bio;
-
-	uint32_t sv = XXH32(&he, sizeof(uint32_t), 0x5709Eu ^ tm);
-	unsigned char n = sv & 0x3;
-	if (!(n && (sv & 0x18) && (sv & 0x20)))
-		return bio;
-
-	unsigned char placed = 0;
-	for (int i = 0; i < n && i < 3; i++) {
-		unsigned side = (unsigned)((sv >> (8 + i * 3)) % 3);
-		if ((placed >> side) & 1)
-			side = (side + 1) % 3;
-		placed |= (unsigned char)(1 << side);
-
-		/* size: 1 = small stone ('*'), 2 = medium rock ('o'), 3 = big boulder ('O') */
-		unsigned char sz = stone_size_roll(sv >> (16 + i * 3));
-		sd->id[side] = mineral_skel_for_size(sz);
-		sd->n |= (unsigned char)(sz << (side * 2));
+	unsigned skel_ids[3] = {
+		mineral_skel_for_size(1),
+		mineral_skel_for_size(2),
+		mineral_skel_for_size(3),
+	};
+	if (bio.raw[14] == 0xC07E0001u) {
+		uint32_t pk = (uint32_t)bio.raw[15];
+		uint8_t rock_u8   = (uint8_t)((pk >> 8u) & 0xFFu);
+		uint8_t talus_u8  = (uint8_t)((pk >> 16u) & 0xFFu);
+		uint8_t cobble_u8 = (uint8_t)((pk >> 24u) & 0xFFu);
+		nd_stone_eval_cover(sd, he, w, bio.bio_idx, tm, rock_u8, talus_u8, cobble_u8, skel_ids);
+	} else {
+		nd_stone_noise_eval(sd, he, w, bio.bio_idx, tm, skel_ids);
 	}
-	sd->max = n;
-
 	return bio;
 }
 
@@ -309,6 +312,84 @@ XY_IMPL(int, on_add, unsigned, ref, unsigned, type, uint64_t, v)
 }
 
 static int
+stone_art_decorate(unsigned ref, unsigned type, char *buf, size_t len)
+{
+	static const char *const s_stone_slugs[17] = {
+		"temperate_rainforest/SeixoRio",
+		"temperate_rainforest/FragmentoGranito",
+		"alpine_tundra/FragmentoGneiss",
+		"alpine_tundra/SeixoMorena",
+		"mediterranean/SeixoRioCalcario",
+		"shrubland/SeixoGranito",
+		"shrubland/AfloramentoQuartzito",
+		"wetland/SeixoMolhado",
+		"tropical_rainforest/SeixosMolhados",
+		"volcanic/AfloramentoEscoria",
+		"minerals/SoloAmbar",
+		"minerals/SoloCarvao",
+		"minerals/SoloEsmeralda",
+		"minerals/SoloJade",
+		"minerals/SoloObsidiana",
+		"minerals/SoloPrata",
+		"minerals/SoloSal",
+	};
+	static const char *const s_rock_slugs[17] = {
+		"temperate_rainforest/ClusterSeixosMolhados",
+		"temperate_rainforest/PedraMusgoHumido",
+		"alpine_tundra/PedraGranitoAlpino",
+		"alpine_tundra/RochaLiquenAlpino",
+		"mediterranean/PedraLateritica",
+		"mediterranean/PedraMusgoSeco",
+		"shrubland/ClusterSeixosSoltos",
+		"shrubland/PedraLiquenSeco",
+		"wetland/PedraAlgas",
+		"wetland/AfloramentoLama",
+		"tropical_rainforest/PedraRolada",
+		"tropical_rainforest/AfloramentoRaizes",
+		"volcanic/FragmentoBasalto",
+		"volcanic/ClusterPedraPomes",
+		"minerals/ClusterCarvao",
+		"minerals/ClusterEsmeralda",
+		"minerals/ClusterPrata",
+	};
+	static const char *const s_boulder_slugs[17] = {
+		"tropical_rainforest/BoulderCascataMusgo",
+		"tropical_rainforest/BoulderMusgo",
+		"tropical_rainforest/AfloramentoRaizes",
+		"tropical_rainforest/PedraRolada",
+		"temperate_rainforest/PedraMusgoHumido",
+		"temperate_rainforest/ClusterSeixosMolhados",
+		"alpine_tundra/PedraGlacialFendida",
+		"alpine_tundra/RochaLiquenAlpino",
+		"mediterranean/BlocoCalcarioNatural",
+		"mediterranean/PedraMusgoSeco",
+		"wetland/PedraMusgoHumido",
+		"wetland/PedraAlgas",
+		"shrubland/PedraLiquenSeco",
+		"volcanic/BoulderLavaSolidificada",
+		"hot_desert/ClusterFerro",
+		"hot_desert/PepitasOuro",
+		"minerals/ClusterObsidiana",
+	};
+
+	OBJ obj;
+	if (type != type_mineral || !buf || !len)
+		return 0;
+	if (nd_get(HD_OBJ, &obj, &ref) != 0)
+		return 0;
+
+	unsigned idx = obj.art_id ? ((obj.art_id - 1u) % 17u) : 0u;
+	const char *slug = s_stone_slugs[idx];
+	if (obj.skid == boulder_skel_id)
+		slug = s_boulder_slugs[idx];
+	else if (obj.skid == rock_skel_id)
+		slug = s_rock_slugs[idx];
+
+	snprintf(buf, len, "mineral/%s_albedo.png", slug);
+	return 1;
+}
+
+static int
 stone_row(const char *const *f, size_t n, void *user)
 {
 	(void)user;
@@ -364,6 +445,7 @@ xy_install(void)
 
 	core_noise_decorate(stone_noise_decorate);
 	core_empty_tile_decorate(stone_empty_tile_decorate);
+	core_art_decorate(stone_art_decorate);
 
 	WARN("nd-stone: xy_install, type \"mineral\" = %u, skel %u\n",
 		type_mineral, stone_skel_id);

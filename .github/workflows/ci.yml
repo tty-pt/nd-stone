@@ -10,15 +10,16 @@ jobs:
     uses: tty-pt/ci/.github/workflows/all-in-one.yml@main
     with:
       name: nd-stone
-      deps: "axil-nd,libxylem,xxhash"
-      publish_to: "deb,apk,rpm,brew,openbsd"
-    secrets:
-      HOST: ${{ secrets.OPENBSD_HOST }}
-      USER: ${{ secrets.OPENBSD_USER }}
-      SSH_KEY: ${{ secrets.OPENBSD_SSH_KEY }}
-      GPG_PRIVATE_KEY: ${{ secrets.OPENBSD_GPG_PRIVATE_KEY }}
-      GPG_PASSPHRASE: ${{ secrets.OPENBSD_GPG_PASSPHRASE }}
-      GPG_KEYID: ${{ secrets.OPENBSD_GPG_KEY_ID }}
-      ABUILD_PRIVATE_KEY: ${{ secrets.ABUILD_PRIVATE_KEY }}
-      ABUILD_PUBLIC_KEY: ${{ secrets.ABUILD_PUBLIC_KEY }}
-      TAP_TOKEN: ${{ secrets.TAP_TOKEN }}
+      deps: "libstele,libcorm,axil-nd,libxylem,nd-core,libxxhash-dev"
+      deps_apk: "libstele,libcorm,axil-nd,libxylem,nd-core,xxhash-dev"
+      deps_rpm: "libstele,libcorm,axil-nd,libxylem,nd-core,xxhash-devel"
+      deps_pacman: "libstele,libcorm,axil-nd,libxylem,nd-core,xxhash"
+      deps_brew: "libstele,libcorm,axil-nd,libxylem,nd-core,xxhash"
+      deps_openbsd: "libstele,libcorm,axil-nd,libxylem,nd-core,xxhash"
+      deps_winget: "mingw-w64-x86_64-xxhash"
+      deps_winget_tty: "libstele libcorm libxylem axil-nd nd-core"
+      deps_android: "libstele,libcorm,libxylem,axil-nd,nd-core,xxhash"
+      deps_ios: "libstele,libcorm,libxylem,axil-nd,nd-core,xxhash"
+      publish_to: "deb,apk,rpm,pacman,brew,openbsd,winget,android-lib,ios-lib"
+      test_command: "true"
+    secrets: inherit

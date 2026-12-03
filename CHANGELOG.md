@@ -1,3 +1,34 @@
+## [Unreleased]
+
+## [1.1.0] - 2026-12-02
+
+### Added
+- **Geomorphic Cover-Driven Mineral Placement (`include/nd/stone.h`, `src/libnd-stone.c`)**:
+  - Added `nd_stone_eval_cover()` to drive talus aprons, convex bedrock outcrops, volcanic boulder clusters, and riparian cobble bars from continuous surface cover fields (`rock_u8`, `talus_u8`, `cobble_u8`), replacing uncorrelated flat-meadow boulders (`fdf71bd`).
+
+## [1.0.4] - 2026-12-02
+
+### Fixed
+- **Windows MinGW64 `stpcpy` Fallback (`src/libnd-stone.c`)**:
+  - Added a `_WIN32` inline `stpcpy` compatibility helper so Windows (`winget`/Scoop) builds cleanly alongside all 8 other platforms.
+
+## [1.0.3] - 2026-12-02
+
+### Added
+- **Cross-Platform 9/9 Packaging (`Makefile`, `.github/workflows/ci.yml`)**:
+  - Added Windows MinGW64 link flags (`-lcorm -lstele`, `-Wl,--export-all-symbols`), added explicit `nd-core`/`libcorm`/per-OS `xxhash` dependencies, and enabled Arch Linux (`pacman`), Windows (`winget` + Scoop), Android (`android-lib`), and iOS (`ios-lib` + SwiftPM XCFramework) packaging alongside `deb`, `apk`, `rpm`, `brew`, and `openbsd`.
+- **Biome-Aware Mineral Art Decorator (`src/libnd-stone.c`)**:
+  - Added `stone_art_decorate()` registered via `core_art_decorate()`, mapping mineral `art_id` and skeleton tier (`stone_skel_id`, `rock_skel_id`, `boulder_skel_id`) across 17 biome-grouped slugs per tier to `mineral/<biome>/<Specimen>_albedo.png`.
+- **3D-Baked Orthographic Stone & Mineral Sprites (`art/mineral/`)**:
+  - Added and regenerated 52 biome-grouped stone, rock, boulder, and mineral specimen sprite pairs (104 albedo + tangent-space normal map PNGs across `alpine_tundra`, `hot_desert`, `mediterranean`, `minerals`, `shrubland`, `temperate_rainforest`, `tropical_rainforest`, `volcanic`, and `wetland`) without chromakey spill.
+- **Shared Geological Specification Header & Biome-Tuned Distribution (`include/nd/stone.h`, `src/libnd-stone.c`)**:
+  - Added `<nd/stone.h>` (`nd_stone_spec_t`, `nd_stone_noise_eval_ex`) for deterministic server/client mineral and boulder evaluation.
+  - Tuned stone and boulder spawn density across biomes (enhancing rocky alpine, scree, volcanic, and desert outcrop distribution while keeping fertile meadows open).
+
+### Changed
+- **Portable `libstele/mk` Build Modernization (`Makefile`, `.github/workflows/ci.yml`)**: Migrated to `include ttypt/include.mk` via Make search paths, dropped legacy `../mk` fallback, adopted `CFLAGS-LIB`/`CFLAGS-BIN` in `objects-set.mk`, and added explicit `libstele` packaging dependencies in CI (`fc436fc`, `207b32e`, `4a852d6`, `ffed671`, `c9eb93e`).
+- Refactored `stllog` logging comments, removed `add-prefix` paths, and cleaned dependencies.
+
 ## [1.0.2]
 
 - **Declarative DSV Table (`data/stones.dsv`)**:
@@ -9,7 +40,7 @@
 ## [1.0.1]
 
 - **macOS: link with `-undefined dynamic_lookup`.** macOS `ld` rejects
-  undefined symbols in a shared library, but `WARN` needs `qsyslog` — an
+  undefined symbols in a shared library, but `WARN` needs `stllog` — an
   engine-provided function pointer resolved at `dlopen` time (Linux allows
   this by default). `-undefined dynamic_lookup` is the Darwin equivalent, set
   as `LDFLAGS-libnd-stone-Darwin` so no other platform is affected.

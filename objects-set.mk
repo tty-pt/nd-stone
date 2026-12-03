@@ -1,1 +1,1 @@
-CFLAGS-libnd-stone-o := -fPIC
+CFLAGS-libnd-stone-o += ${CFLAGS-LIB}

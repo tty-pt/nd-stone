@@ -12,10 +12,11 @@ two events rather than none.
 make install
 ```
 
-Installs one file:
+Installs:
 
 ```
 lib/libnd-stone.so
+include/nd/stone.h
 ```
 
 There is deliberately no `lib/nd-stone.so` symlink. `xy_load()` appends `.so`
@@ -25,11 +26,9 @@ also have been silently dropped from the OpenBSD package: `tty-pt/ci` builds the
 packing list from `find usr -type f`, which never lists a symlink, so the package
 would have shipped the library under one name and asked the loader for another.
 
-Also packaged for deb, apk, rpm, brew and openbsd from a `v*` tag.
+Also packaged across all 9 platforms (`deb`, `apk`, `rpm`, `pacman`, `brew`, `openbsd`, `winget` + Scoop, `android-lib`, and `ios-lib` + SwiftPM XCFramework) from a `v*` tag.
 
-It installs no header because it exports no API — `on_spawn` and `on_add` are
-event hooks the engine declares itself in `nd/hooks.h`, not something another
-module calls.
+`<nd/stone.h>` exports the shared geological mineral/boulder table (`nd_stone_spec_t`), deterministic noise evaluator (`nd_stone_noise_eval_ex`), and geomorphic cover-driven mineral placement (`nd_stone_eval_cover`, driving talus aprons, convex bedrock outcrops, volcanic clusters, and riparian cobble bars from continuous surface cover fields).
 
 ## Build from source
 
@@ -66,10 +65,16 @@ has beyond the house pair. `XXH32` is self-contained in that header, so **no
 * `on_add(ref, type, v)` is where the art variant is chosen:
   `obj.art_id = XXH32(&v, sizeof(v), 2) % skel.max_art`, so the same `v` always
   yields the same variant and the world is reproducible.
+* `stone_art_decorate()` (registered via `core_art_decorate()`) maps each
+  mineral's `art_id` and skeleton tier (`stone`, `rock`, `boulder`) across 17
+  biome-grouped specimen slugs per tier to `mineral/<biome>/<Specimen>_albedo.png`.
 
 ## Packaged Assets
 
-- **Art (`art/`)**: Geological, mineral, and stone resource graphics stored in `art/mineral/`.
+- **Art (`art/mineral/`)**: Biome-grouped geological, mineral, rock, and boulder
+  3D-baked orthographic albedo sprites and tangent-space normal maps across
+  `alpine_tundra`, `hot_desert`, `mediterranean`, `minerals`, `shrubland`,
+  `temperate_rainforest`, `tropical_rainforest`, `volcanic`, and `wetland`.
 
 ## Testing
 
